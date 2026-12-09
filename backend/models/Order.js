@@ -61,9 +61,8 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-orderSchema.pre('validate', function (next) {
-  if (!this.user && !(this.guest && this.guest.email)) return next(new Error('An order needs an account or guest contact details'));
-  next();
+orderSchema.pre('validate', function () {
+  if (!this.user && !(this.guest && this.guest.email)) throw new Error('An order needs an account or guest contact details');
 });
 
 orderSchema.index({ user: 1, createdAt: -1 });
