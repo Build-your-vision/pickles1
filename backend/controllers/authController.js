@@ -1,270 +1,185 @@
+const { z } = require('zod');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { generateOTP, sendOTP, generateResetToken, sendResetPasswordEmail } = require('../utils/otp');
+const ApiError = require('../utils/ApiError');
+const { parse, asyncHandler } = require('../middleware/validate');
+const { signToken } = require('../middleware/auth');
+const { passwordSchema, hashPassword, DUMMY_HASH, sha256 } = require('../utils/password');
+const { generateResetToken, sendResetPasswordEmail } = require('../utils/otp');
 
-// Register new user
-exports.register = async (req, res) => {
-  try {
-    const { name, email, password, phone, addresses } = req.body; 
-    // expecting addresses as an array from frontend
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const RESET_TTL_MS = 10 * 60 * 1000;
 
-    // Check if user already exists
-    let user = await User.findOne({ email });
+const emailField = z.string().trim().toLowerCase().email('Enter a valid email address').max(254);
+const optionalText = (max) => z.preprocess((v) => (v == null ? undefined : String(v)), z.string().trim().max(max).optional());
+
+const addressInput = z.object({
+  street: optionalText(200),
+  city: optionalText(100),
+  state: optionalText(100),
+  pincode: optionalText(10),
+  isDefault: z.boolean().optional(),
+});
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Name is too short').max(80),
+  email: emailField,
+  password: passwordSchema,
+  phone: z.string().trim().regex(/^\+?[0-9][0-9 ()-]{6,18}$/, 'Enter a valid phone number'),
+  addresses: z.array(addressInput).max(5).optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254),
+  password: z.string().min(1).max(200),
+});
+
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, phone: u.phone, role: u.role, addresses: u.addresses, emailVerified: u.emailVerified !== false });
+
+// Creates a fresh verification token for the user and e-mails the link in the background.
+async function issueEmailVerification(user) {
+  const rawToken = generateResetToken();
+  await User.updateOne(
+    { _id: user._id },
+    { emailVerified: false, emailVerifyToken: sha256(rawToken), emailVerifyExpires: new Date(Date.now() + VERIFY_TTL_MS) }
+  );
+  setImmediate(() => sendResetPasswordEmail(user.email, 'verify_email', rawToken).catch((e) => console.error('[auth] verification e-mail failed:', e.message)));
+}
+exports.issueEmailVerification = issueEmailVerification;
+
+// Verifies credentials with brute-force protection. Used by both the customer and the admin login.
+async function authenticate(email, password, { adminOnly = false } = {}) {
+  const user = await User.findOne(adminOnly ? { email, role: 'admin' } : { email });
+
+  // Same answer as a wrong password, so a locked account cannot be told apart from a missing one.
+  if (user && user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    throw new ApiError(400, 'Invalid credentials');
+  }
+
+  // Always run a bcrypt comparison so response time does not reveal whether the account exists.
+  const matches = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+
+  if (!user || !matches) {
     if (user) {
-      return res.status(400).json({ error: 'User already exists' });
-    }
-
-    // Create new user
-    user = new User({
-      name,
-      email,
-      password,
-      phone,
-      addresses // Add addresses array directly here
-    });
-
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(password, salt);
-
-    await user.save();
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    res.status(201).json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        addresses: user.addresses // return addresses as well
+      // Atomic increment: parallel guesses cannot all read the same old counter.
+      const after = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLoginAttempts: 1 } }, { returnDocument: 'after' });
+      if (after && after.failedLoginAttempts >= MAX_FAILED_LOGINS) {
+        await User.updateOne({ _id: user._id }, { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + LOCK_MS) });
       }
-    });
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({ error: 'Server error' });
+    }
+    throw new ApiError(400, 'Invalid credentials');
   }
+  if (user.isActive === false) throw new ApiError(403, 'This account has been disabled.');
+  if (user.failedLoginAttempts || user.lockUntil) {
+    await User.updateOne({ _id: user._id }, { failedLoginAttempts: 0, lockUntil: null });
+  }
+  return user;
+}
+
+exports.authenticate = authenticate;
+exports.RESET_TTL_MS = RESET_TTL_MS;
+
+exports.register = asyncHandler(async (req, res) => {
+  const data = parse(registerSchema, req.body);
+  if (await User.findOne({ email: data.email })) throw new ApiError(400, 'User already exists');
+
+  let user;
+  try {
+    user = await User.create({
+      name: data.name,
+      email: data.email,
+      password: await hashPassword(data.password),
+      phone: data.phone,
+      addresses: data.addresses || [],
+      role: 'user',
+      emailVerified: false,
+    });
+  } catch (err) {
+    if (err && err.code === 11000) throw new ApiError(400, 'User already exists');
+    throw err;
+  }
+  await issueEmailVerification(user);
+  res.status(201).json({ token: signToken(user), user: publicUser(user) });
+});
+
+exports.login = asyncHandler(async (req, res) => {
+  const { email, password } = parse(loginSchema, req.body);
+  const user = await authenticate(email, password);
+  res.json({ token: signToken(user), user: publicUser(user) });
+});
+
+// Logging out bumps the token version, so the token that was just used (and any copy of it) stops working at once.
+exports.logout = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+  res.json({ message: 'Logged out successfully' });
+});
+
+exports.getCurrentUser = (req, res) => {
+  const u = req.user;
+  res.json({ id: u._id, name: u.name, email: u.email, phone: u.phone, role: u.role, emailVerified: u.emailVerified !== false });
 };
 
-// Login user
-exports.login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+// Always answers the same way, so it cannot be used to find out which e-mails are registered.
+exports.forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = parse(z.object({ email: emailField }), req.body);
+  const user = await User.findOne({ email, isActive: { $ne: false } });
 
-    // Check if user exists
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid credentials' });
-    }
-
-    // Verify password
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ error: 'Invalid credentials' });
-    }
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
+  const issuedRecently = user && user.resetPasswordExpires && user.resetPasswordExpires.getTime() > Date.now();
+  if (user && !issuedRecently) {
+    const rawToken = generateResetToken();
+    await User.updateOne(
+      { _id: user._id },
+      { resetPasswordToken: sha256(rawToken), resetPasswordExpires: new Date(Date.now() + RESET_TTL_MS) }
     );
-
-    // ✅ Return address in response
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        addresses: user.addresses // ✅ Add this line
-      }
-    });
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
-
-
-// Logout user
-exports.logout = async (req, res) => {
-  try {
-    // In a real application, you might want to blacklist the token
-    res.json({ message: 'Logged out successfully' });
-  } catch (error) {
-    console.error('Logout error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
-
-// Get current user
-exports.getCurrentUser = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id).select('-password');
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-    res.json({
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      role: user.role
-    });
-  } catch (error) {
-    console.error('Get current user error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
-
-// Forgot password
-exports.forgotPassword = async (req, res) => {
-  try {
-    console.log('Forgot password request received:', req.body);
-    
-    const { email } = req.body;
-    
-    if (!email) {
-      console.log('Email is missing in request');
-      return res.status(400).json({ error: 'Email is required' });
-    }
-
-    // Check if email configuration exists
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
-      console.error('Email configuration missing:', {
-        hasEmailUser: !!process.env.EMAIL_USER,
-        hasEmailPassword: !!process.env.EMAIL_PASSWORD
-      });
-      return res.status(500).json({ error: 'Email service not configured' });
-    }
-
-    // Check if frontend URL is configured
-    if (!process.env.FRONTEND_URL) {
-      console.error('Frontend URL not configured');
-      return res.status(500).json({ error: 'Frontend URL not configured' });
-    }
-
-    console.log('Looking up user with email:', email);
-    const user = await User.findOne({ email });
-    
-    if (!user) {
-      console.log('User not found for email:', email);
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    console.log('Generating reset token for user:', user._id);
-    // Generate reset token
-    const resetToken = generateResetToken();
-    user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
-
-    console.log('Saving user with reset token');
-    await user.save();
-
-    try {
-      console.log('Attempting to send reset email to:', email);
-      // Send reset password email
-      await sendResetPasswordEmail(email, 'reset_request', resetToken);
-      console.log('Reset email sent successfully');
-      res.json({ 
-        message: 'Password reset link sent to your email',
-        token: resetToken // Send token in response for testing
-      });
-    } catch (emailError) {
-      console.error('Failed to send reset email:', emailError);
-      
-      // If email fails, remove the reset token
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpires = undefined;
-      await user.save();
-      
-      return res.status(500).json({ 
-        error: 'Failed to send reset email. Please try again later.',
-        details: process.env.NODE_ENV === 'development' ? emailError.message : undefined
-      });
-    }
-  } catch (error) {
-    console.error('Forgot password error:', error);
-    res.status(500).json({ 
-      error: 'An error occurred while processing your request',
-      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    setImmediate(() => {
+      sendResetPasswordEmail(user.email, user.role === 'admin' ? 'admin_reset_request' : 'reset_request', rawToken).catch((err) =>
+        console.error('[auth] reset e-mail failed:', err.message)
+      );
     });
   }
-};
+  res.json({ message: 'If an account exists for that email, a password reset link has been sent.' });
+});
 
-// Reset password
-exports.resetPassword = async (req, res) => {
-  try {
-    console.log('Reset password request received:', req.body);
-    const { token, newPassword } = req.body;
+exports.resetPassword = asyncHandler(async (req, res) => {
+  const { token, newPassword } = parse(
+    z.object({ token: z.string().regex(/^[a-f0-9]{64}$/, 'Invalid or expired reset link'), newPassword: passwordSchema }),
+    req.body
+  );
+  const user = await User.findOne({ resetPasswordToken: sha256(token), resetPasswordExpires: { $gt: new Date() } });
+  if (!user) throw new ApiError(400, 'Invalid or expired reset link');
 
-    if (!token || !newPassword) {
-      return res.status(400).json({ error: 'Token and new password are required' });
-    }
+  user.password = await hashPassword(newPassword);
+  user.resetPasswordToken = null;
+  user.resetPasswordExpires = null;
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // signs out every existing session
+  user.failedLoginAttempts = 0;
+  user.lockUntil = null;
+  await user.save();
 
-    const user = await User.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: Date.now() }
-    });
+  setImmediate(() => {
+    sendResetPasswordEmail(user.email, user.role === 'admin' ? 'admin_password_reset_confirmation' : 'password_reset_confirmation').catch(() => {});
+  });
+  res.json({ message: 'Password reset successful' });
+});
 
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid or expired reset link' });
-    }
+exports.verifyEmail = asyncHandler(async (req, res) => {
+  const { token } = parse(z.object({ token: z.string().regex(/^[a-f0-9]{64}$/, 'Invalid or expired link') }), req.body);
+  const user = await User.findOneAndUpdate(
+    { emailVerifyToken: sha256(token), emailVerifyExpires: { $gt: new Date() } },
+    { emailVerified: true, emailVerifyToken: null, emailVerifyExpires: null },
+    { returnDocument: 'after' }
+  );
+  if (!user) throw new ApiError(400, 'Invalid or expired link. Please request a new one.');
+  res.json({ message: 'Email verified. You can now place orders.' });
+});
 
-    // Hash new password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-
-    await user.save();
-
-    // Send confirmation email
-    try {
-      await sendResetPasswordEmail(user.email, 'password_reset_confirmation');
-    } catch (emailError) {
-      console.error('Failed to send confirmation email:', emailError);
-      // Don't fail the request if confirmation email fails
-    }
-
-    res.json({ message: 'Password reset successful' });
-  } catch (error) {
-    console.error('Reset password error:', error);
-    res.status(500).json({ 
-      error: 'An error occurred while resetting your password',
-      details: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  }
-};
-
-// Verify OTP
-exports.verifyOTP = async (req, res) => {
-  try {
-    const { email, otp } = req.body;
-    const user = await User.findOne({
-      email,
-      resetPasswordOTP: otp,
-      resetPasswordExpires: { $gt: Date.now() }
-    });
-
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid or expired OTP' });
-    }
-
-    res.json({ message: 'OTP verified successfully' });
-  } catch (error) {
-    console.error('OTP verification error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-}; 
+exports.resendVerification = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (user.emailVerified !== false) return res.json({ message: 'Your email is already verified.' });
+  const recentlySent = user.emailVerifyExpires && user.emailVerifyExpires.getTime() - Date.now() > VERIFY_TTL_MS - 60 * 1000;
+  if (!recentlySent) await issueEmailVerification(user);
+  res.json({ message: 'Verification email sent. Please check your inbox.' });
+});

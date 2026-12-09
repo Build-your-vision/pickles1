@@ -1,89 +1,66 @@
 const mongoose = require('mongoose');
 
-const orderSchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+const addressSchema = new mongoose.Schema(
+  {
+    street: { type: String, maxlength: 200 },
+    city: { type: String, maxlength: 100 },
+    state: { type: String, maxlength: 100 },
+    pincode: { type: String, maxlength: 10 },
   },
-  items: [{
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Product',
-      required: true
-    },
-    name: {
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    items: [
+      {
+        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+        name: { type: String, maxlength: 200 },
+        unit: { type: String, enum: ['100g', '250g', '500g', '1kg'] },
+        quantity: { type: Number, required: true, min: 1, max: 100 },
+        price: { type: Number, required: true, min: 0 },
+      },
+    ],
+    totalAmount: { type: Number, required: true, min: 0 },
+    shippingFee: { type: Number, default: 0, min: 0 },
+    address: addressSchema,
+    deliveryDate: { type: Date },
+    deliveryTime: { type: String, maxlength: 60 },
+    status: {
       type: String,
+      enum: ['pending', 'confirmed', 'out_for_delivery', 'delivered', 'cancelled'],
+      default: 'pending',
     },
-    unit: {
+    paymentMethod: { type: String, enum: ['Online', 'COD'], required: true },
+    // A new order is never "Paid" until the server has confirmed the money.
+    paymentStatus: {
       type: String,
-      enum: ['100g', '250g', '500g', '1kg']
+      enum: ['Pending', 'Paid', 'failed', 'Refund Pending', 'Refunded'],
+      default: 'Pending',
     },
-    quantity: {
-      type: Number,
-      required: true,
-      min: 1
-    },
-    price: {
-      type: Number,
-      required: true
-    }
-  }],
-  totalAmount: {
-    type: Number,
-    required: true
+    // Razorpay order id (kept under the original field name used by older orders) and payment id.
+    orderId: { type: String },
+    paymentId: { type: String },
+    paidAt: { type: Date },
+    refundId: { type: String },
+    // True while this order holds units taken out of product stock.
+    stockReserved: { type: Boolean, default: false },
+    // Unpaid online orders release their stock after this time.
+    expiresAt: { type: Date },
+    cancelledAt: { type: Date },
+    // Legacy field kept so old documents still load.
+    deliveryAddress: addressSchema,
   },
-  shippingFee: {
-    type: Number,
-    default: 0
-  },
-  address: {
-    street: String,
-    city: String,
-    state: String,
-    pincode: String
-  },
-  deliveryDate: {
-    type: Date,
-    // required: true
-  },
-  deliveryTime: {
-    type: String,
-    // required: true
-  },
-  status: {
-    type: String,
-    enum: ['pending', 'confirmed', 'out_for_delivery', 'delivered', 'cancelled'],
-    default: 'pending'
-  },
-  paymentId: String,
-  orderId: String,
-  paymentMethod: {
-    type: String,
-    enum: ['Online', 'COD'],
-    default: 'Online'
-  },
+  { timestamps: true }
+);
 
-  
-  
-  
-  paymentStatus: {
-    type: String,
-    enum: ['Pending', 'Paid', 'failed'],
-    default: 'Paid',
-  },
-  
-  deliveryAddress: {
-    street: String,
-    city: String,
-    state: String,
-    pincode: String,
-  }
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
+// One payment can only ever belong to one order (stops payment replay).
+orderSchema.index({ paymentId: 1 }, { unique: true, partialFilterExpression: { paymentId: { $type: 'string' } } });
+orderSchema.index({ orderId: 1 }, { unique: true, partialFilterExpression: { orderId: { $type: 'string' } } });
+// Used by the reconciliation job.
+orderSchema.index({ paymentMethod: 1, paymentStatus: 1, status: 1, createdAt: 1 });
 
-
-
-}, {
-  timestamps: true
-});
-
-module.exports = mongoose.model('Order', orderSchema); 
+module.exports = mongoose.model('Order', orderSchema);

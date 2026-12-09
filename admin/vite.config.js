@@ -10,9 +10,10 @@ export default defineConfig({
     open: true,
     host: true
   },
-  build: {
+  esbuild: { drop: ['console', 'debugger'] },
+    build: {
     outDir: 'dist',
-    sourcemap: true
+    sourcemap: false
   },
   resolve: {
     alias: {

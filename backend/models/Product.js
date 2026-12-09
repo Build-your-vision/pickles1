@@ -91,5 +91,12 @@ const productSchema = new mongoose.Schema({
   timestamps: true
 });
 
-module.exports = mongoose.model('Product', productSchema);
+productSchema.index({ category: 1, createdAt: -1 });
+productSchema.index({ createdAt: -1 });
+
+const Product = mongoose.model('Product', productSchema);
+// Exposed so the controllers and the pricing service share one list of valid weights.
+Product.VALID_UNITS = VALID_UNITS;
+
+module.exports = Product;
 module.exports.VALID_UNITS = VALID_UNITS;

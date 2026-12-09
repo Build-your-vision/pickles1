@@ -26,9 +26,10 @@ export default defineConfig(({ command, mode }) => {
       //   },
       // },
     },
+    esbuild: { drop: ['console', 'debugger'] },
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks: {

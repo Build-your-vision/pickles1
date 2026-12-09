@@ -1,23 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
-const { authenticateToken, authorizeRoles } = require('../middleware/auth');
-const admin = require('../middleware/admin');
+const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { validateObjectIdParam } = require('../middleware/validate');
 
-// Protected routes
 router.use(authenticateToken);
 
-// Admin routes
-router.get('/', admin, userController.getAllUsers);
-router.put('/:id/status', admin, userController.updateStatus);
-
-// User routes
+// Customer routes
 router.get('/profile', userController.getProfile);
 router.put('/profile', userController.updateProfile);
 router.post('/change-password', userController.changePassword);
-router.post('/reset-password', userController.resetPassword);
 
-// Get user statistics (admin only)
-router.get('/stats', admin, userController.getUserStats);
+// Admin routes
+router.get('/stats', isAdmin, userController.getUserStats);
+router.get('/', isAdmin, userController.getAllUsers);
+router.put('/:id/status', isAdmin, validateObjectIdParam(), userController.updateStatus);
 
-module.exports = router; 
+module.exports = router;

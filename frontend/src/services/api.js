@@ -106,8 +106,6 @@ export const orders = {
   update: (id, data) => api.put(`/orders/${id}`, data),
   cancel: (id) => api.post(`/orders/${id}/cancel`),
   getDriverOrders: () => api.get('/orders/driver'),
-  verifyOTP: (orderId, otp) => api.post('/orders/verify-otp', { orderId, otp }),
-  updateDeliveryStatus: (orderId, status) => api.put(`/orders/${orderId}/status`, { status })
 };
 
 // Subscription API calls

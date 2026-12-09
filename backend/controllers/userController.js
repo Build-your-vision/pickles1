@@ -1,219 +1,109 @@
 const bcrypt = require('bcryptjs');
+const { z } = require('zod');
 const User = require('../models/User');
-const { generateResetToken, sendResetPasswordEmail } = require('../utils/otp');
+const ApiError = require('../utils/ApiError');
+const { parse, asyncHandler } = require('../middleware/validate');
+const { passwordSchema, hashPassword } = require('../utils/password');
 
-// Get all users (admin only)
-exports.getAllUsers = async (req, res) => {
-  try {
-    const users = await User.find()
-      .select('-password')
-      .sort({ createdAt: -1 })
-      .lean(); // Use lean() for better performance
+const MAX_PAGE_SIZE = 500;
 
-    // Format the response to include address details
-    const formattedUsers = users.map(user => ({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-      isActive: user.isActive,
-      createdAt: user.createdAt,
-      addresses: user.addresses || [],
-      defaultAddress: user.addresses?.find(addr => addr.isDefault) || null
-    }));
+const optionalText = (max) => z.preprocess((v) => (v == null ? undefined : String(v)), z.string().trim().max(max).optional());
+const profileSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().toLowerCase().email().max(254).optional(),
+  phone: z.string().trim().regex(/^\+?[0-9][0-9 ()-]{6,18}$/, 'Enter a valid phone number').optional(),
+  currentPassword: z.string().max(200).optional(),
+  addresses: z
+    .array(z.object({ street: optionalText(200), city: optionalText(100), state: optionalText(100), pincode: optionalText(10), isDefault: z.boolean().optional() }))
+    .max(5)
+    .optional(),
+});
 
-    res.json(formattedUsers);
-  } catch (error) {
-    console.error('Get all users error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
+exports.getAllUsers = asyncHandler(async (req, res) => {
+  const limit = Math.min(parseInt(req.query.limit, 10) || MAX_PAGE_SIZE, MAX_PAGE_SIZE);
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const [users, total] = await Promise.all([
+    User.find().select('-password').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    User.estimatedDocumentCount(),
+  ]);
+  res.set('X-Total-Count', String(total));
+  res.json(
+    users.map((u) => ({
+      _id: u._id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      role: u.role,
+      isActive: u.isActive,
+      createdAt: u.createdAt,
+      addresses: u.addresses || [],
+      defaultAddress: (u.addresses || []).find((a) => a.isDefault) || null,
+    }))
+  );
+});
 
-// Get user profile
-exports.getProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id).select('-password');
-    res.json({ user });
-  } catch (error) {
-    console.error('Get profile error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
+exports.getProfile = (req, res) => res.json({ user: req.user });
 
-// Update user profile
-exports.updateProfile = async (req, res) => {
-  try {
-    const { name, email, phone, addresses } = req.body;
-    const user = await User.findById(req.user._id);
+exports.updateProfile = asyncHandler(async (req, res) => {
+  const data = parse(profileSchema, req.body);
+  const user = await User.findById(req.user._id);
+  if (!user) throw new ApiError(404, 'User not found');
 
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+  let emailChanged = false;
+  // Changing the e-mail address (the login identity) requires the current password.
+  if (data.email && data.email !== user.email) {
+    if (!data.currentPassword || !(await bcrypt.compare(data.currentPassword, user.password))) {
+      throw new ApiError(400, 'Enter your current password to change your email');
     }
+    if (await User.findOne({ email: data.email, _id: { $ne: user._id } })) throw new ApiError(400, 'That email is already in use');
+    user.email = data.email;
+    user.emailVerified = false;
+    emailChanged = true;
+  }
+  if (data.name) user.name = data.name;
+  if (data.phone) user.phone = data.phone;
+  if (data.addresses) user.addresses = data.addresses;
 
-    // Update fields if provided
-    if (name) user.name = name;
-    if (email) user.email = email;
-    if (phone) user.phone = phone;
-    if (addresses) user.addresses = addresses;
-
+  try {
     await user.save();
-
-    // Return updated user without password
-    const updatedUser = await User.findById(user._id).select('-password');
-    res.json({ user: updatedUser });
-  } catch (error) {
-    console.error('Update profile error:', error);
-    res.status(500).json({ error: 'Server error' });
+  } catch (err) {
+    if (err && err.code === 11000) throw new ApiError(400, 'That email is already in use');
+    throw err;
   }
-};
+  if (emailChanged) await require('./authController').issueEmailVerification(user);
+  res.json({ user });
+});
 
-// Change password
-exports.changePassword = async (req, res) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
-    const user = await User.findById(req.user._id);
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    // Verify current password
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ error: 'Current password is incorrect' });
-    }
-
-    // Hash new password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-
-    await user.save();
-    res.json({ message: 'Password updated successfully' });
-  } catch (error) {
-    console.error('Change password error:', error);
-    res.status(500).json({ error: 'Server error' });
+exports.changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = parse(
+    z.object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema }),
+    req.body
+  );
+  const user = await User.findById(req.user._id);
+  if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+    throw new ApiError(400, 'Current password is incorrect');
   }
-};
+  user.password = await hashPassword(newPassword);
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // signs out every other session
+  await user.save();
+  res.json({ message: 'Password updated successfully. Please log in again.' });
+});
 
-// Forgot password
-exports.forgotPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-    
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
-    }
+exports.getUserStats = asyncHandler(async (req, res) => {
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const [total, active, fresh] = await Promise.all([
+    User.estimatedDocumentCount(),
+    User.countDocuments({ isActive: { $ne: false } }),
+    User.countDocuments({ createdAt: { $gte: since } }),
+  ]);
+  res.json({ total, active, new: fresh });
+});
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    // Generate reset token
-    const resetToken = generateResetToken();
-    user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
-
-    await user.save();
-
-    try {
-      // Send reset password email
-      await sendResetPasswordEmail(email, 'reset_request', resetToken);
-      res.json({ message: 'Password reset link sent to your email' });
-    } catch (emailError) {
-      // If email fails, remove the reset token
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpires = undefined;
-      await user.save();
-      
-      console.error('Email sending error:', emailError);
-      return res.status(500).json({ 
-        error: 'Failed to send reset email. Please try again later.',
-        details: process.env.NODE_ENV === 'development' ? emailError.message : undefined
-      });
-    }
-  } catch (error) {
-    console.error('Forgot password error:', error);
-    res.status(500).json({ 
-      error: 'An error occurred while processing your request',
-      details: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  }
-};
-
-// Reset password
-exports.resetPassword = async (req, res) => {
-  try {
-    const { token, newPassword } = req.body;
-    const user = await User.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: Date.now() }
-    });
-
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid or expired reset link' });
-    }
-
-    // Hash new password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-
-    await user.save();
-
-    // Send confirmation email
-    await sendResetPasswordEmail(user.email, 'password_reset_confirmation');
-    res.json({ message: 'Password reset successful' });
-  } catch (error) {
-    console.error('Reset password error:', error);
-    res.status(500).json({ error: 'Server error' });
-  }
-};
-
-// Get user statistics
-exports.getUserStats = async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments();
-    const activeUsers = await User.countDocuments({ status: 'active' });
-    const newUsers = await User.countDocuments({
-      createdAt: {
-        $gte: new Date(new Date().setDate(new Date().getDate() - 30))
-      }
-    });
-
-    res.json({
-      total: totalUsers,
-      active: activeUsers,
-      new: newUsers
-    });
-  } catch (error) {
-    console.error('Error fetching user stats:', error);
-    res.status(500).json({ error: 'Error fetching user statistics' });
-  }
-};
-
-// Update user status
-exports.updateStatus = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { isActive } = req.body;
-
-    const user = await User.findByIdAndUpdate(
-      id,
-      { isActive },
-      { new: true }
-    ).select('-password');
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({ user });
-  } catch (error) {
-    console.error('Update user status error:', error);
-    res.status(500).json({ error: 'Error updating user status' });
-  }
-}; 
+exports.updateStatus = asyncHandler(async (req, res) => {
+  const { isActive } = parse(z.object({ isActive: z.boolean() }), req.body);
+  if (String(req.params.id) === String(req.user._id)) throw new ApiError(400, 'You cannot change your own status');
+  const update = isActive ? { isActive } : { isActive, $inc: { tokenVersion: 1 } };
+  const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' });
+  if (!user) throw new ApiError(404, 'User not found');
+  res.json({ user });
+});

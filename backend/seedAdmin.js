@@ -1,68 +1,43 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+// Creates the first admin account. Credentials come from the environment, never from this file:
+//   ADMIN_SEED_EMAIL=you@example.com ADMIN_SEED_PASSWORD='a-strong-password' node seedAdmin.js
 require('dotenv').config();
-
-// Import User model
+const mongoose = require('mongoose');
 const User = require('./models/User');
-
-// Admin credentials
-const ADMIN_CREDENTIALS = {
-  name: 'Admin User',
-  email: 'sunandvemavarapu@gmail.com',
-  password: 'sunand@9704',
-  phone: '+91 9704726252',
-  role: 'admin'
-};
+const { passwordSchema, hashPassword } = require('./utils/password');
 
 async function seedAdmin() {
+  const email = (process.env.ADMIN_SEED_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_SEED_PASSWORD || '';
+  if (!email || !password) {
+    console.error('Set ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD first.');
+    process.exit(1);
+  }
+  const check = passwordSchema.safeParse(password);
+  if (!check.success) {
+    console.error('Password too weak:', check.error.issues.map((i) => i.message).join('; '));
+    process.exit(1);
+  }
+  await mongoose.connect(process.env.MONGODB_URI);
   try {
-    // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/amanspices', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    console.log('Connected to MongoDB');
-
-    // Check if admin already exists
-    const existingAdmin = await User.findOne({ email: ADMIN_CREDENTIALS.email });
-    if (existingAdmin) {
-      console.log('Admin user already exists!');
-      console.log('Email:', existingAdmin.email);
-      console.log('Role:', existingAdmin.role);
-      console.log('Name:', existingAdmin.name);
+    if (await User.findOne({ email })) {
+      console.log('An account with that e-mail already exists. Nothing changed.');
       return;
     }
-    // Create new admin user
-    const adminUser = new User({
-      name: ADMIN_CREDENTIALS.name,
-      email: ADMIN_CREDENTIALS.email,
-      phone: ADMIN_CREDENTIALS.phone,
-      role: ADMIN_CREDENTIALS.role,
-      isActive: true
+    await User.create({
+      name: process.env.ADMIN_SEED_NAME || 'Admin User',
+      email,
+      phone: process.env.ADMIN_SEED_PHONE || '0000000000',
+      password: await hashPassword(password),
+      role: 'admin',
+      isActive: true,
     });
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    adminUser.password = await bcrypt.hash(ADMIN_CREDENTIALS.password, salt);
-
-    // Save admin user
-    await adminUser.save();
-
-    console.log('✅ Admin user created successfully!');
-    console.log('📧 Email:', ADMIN_CREDENTIALS.email);
-    console.log('🔑 Password:', ADMIN_CREDENTIALS.password);
-    console.log('👤 Name:', ADMIN_CREDENTIALS.name);
-    console.log('📱 Phone:', ADMIN_CREDENTIALS.phone);
-    console.log('🔐 Role:', ADMIN_CREDENTIALS.role);
-    console.log('\n🚀 You can now login with these credentials!');
-
-  } catch (error) {
-    console.error('❌ Error creating admin user:', error);
+    console.log('Admin user created:', email);
   } finally {
-    // Close database connection
     await mongoose.connection.close();
-    console.log('Database connection closed');
   }
 }
 
-// Run the seed function
-seedAdmin();
+seedAdmin().catch((err) => {
+  console.error('Error creating admin user:', err.message);
+  process.exit(1);
+});

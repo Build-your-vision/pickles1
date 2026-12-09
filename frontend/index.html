@@ -17,16 +17,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-
-    <script>
-      // Add a simple script to check if the page is loading
-      console.log('HTML loaded');
-      window.addEventListener('load', function() {
-        console.log('Window loaded');
-        if (!document.getElementById('root').children.length) {
-          console.error('Root element is empty');
-        }
-      });
-    </script>
   </body>
 </html> 

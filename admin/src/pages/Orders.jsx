@@ -294,9 +294,11 @@ const Orders = () => {
                   <span className={`px-1 py-0.5 rounded text-[10px] ${
                     selectedOrder.paymentStatus === 'Paid' 
                       ? 'bg-green-100 text-green-800' 
-                      : 'bg-yellow-100 text-yellow-800'
+                      : selectedOrder.paymentStatus === 'Refund Pending'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
                   }`}>
-                    {selectedOrder.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
+                    {selectedOrder.paymentStatus || 'Pending'}
                   </span>
                 </div>
                 {selectedOrder.users&& (

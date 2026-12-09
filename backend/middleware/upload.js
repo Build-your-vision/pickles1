@@ -1,47 +1,44 @@
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
 
-// Configure storage
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../uploads/products'));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-// File filter
-const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) {
-    cb(null, true);
-  } else {
-    cb(new Error('Not an image! Please upload only images.'), false);
-  }
+const UPLOAD_DIR = path.join(__dirname, '../uploads/products');
+// The extension comes from our own table, never from the client-supplied file name.
+const ALLOWED_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
 };
 
-// Configure upload
-const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  }
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+  filename: (req, file, cb) => cb(null, `image-${crypto.randomBytes(16).toString('hex')}${ALLOWED_TYPES[file.mimetype]}`),
 });
 
-// Middleware to convert absolute paths to relative paths
+const fileFilter = (req, file, cb) => {
+  if (ALLOWED_TYPES[file.mimetype]) return cb(null, true);
+  cb(new Error('Only JPG, PNG, WEBP or GIF images are allowed.'), false);
+};
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024, files: 5, fields: 40, parts: 50 },
+});
+
+// Converts absolute file paths to paths relative to the backend root.
 const convertToRelativePath = (req, res, next) => {
   if (req.files) {
-    req.files = req.files.map(file => {
-      const relativePath = path.relative(path.join(__dirname, '..'), file.path);
-      return {
-        ...file,
-        path: relativePath.replace(/\\/g, '/') // Convert Windows paths to URL format
-      };
-    });
+    req.files = req.files.map((file) => ({
+      ...file,
+      path: path.relative(path.join(__dirname, '..'), file.path).replace(/\\/g, '/'),
+    }));
   }
   next();
 };
 
-module.exports = { upload, convertToRelativePath }; 
+module.exports = { upload, convertToRelativePath, UPLOAD_DIR };

@@ -1,116 +1,44 @@
-require('dotenv').config();
-const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
-const morgan = require('morgan');
-const path = require('path');
+const { validateEnv } = require('./config/env');
 
-// Import routes
-const authRoutes = require('./routes/auth');
-const adminAuthRoutes = require('./routes/adminAuth');
-const userRoutes = require('./routes/users');
-const productRoutes = require('./routes/products');
-const cartRoutes = require('./routes/cart');
-const orderRoutes = require('./routes/orders');
-const paymentRoutes = require('./routes/payment');
-const dashboardRoutes = require('./routes/dashboard');
-const testRoutes = require('./routes/test');
+validateEnv();
 
-const app = express();
+const createApp = require('./app');
+const { startReconciler, reconcilePendingPayments } = require('./services/reconcile');
 
-// CORS configuration
-const allowedOrigins = (process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',')
-  : [
-      'https://pickles-admin.onrender.com',
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'http://localhost:5174',
-      'https://pickles-frontend.onrender.com',
-      'https://pickles-frontneds.onrender.com',
-	"https://amanspicess.com",
-	"https://admin.amanspicess.com",
-    ]
-);
+const app = createApp();
+const PORT = process.env.PORT || 5012;
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    // Allow non-browser requests or same-origin
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-};
+async function main() {
+  mongoose.set('strictQuery', true);
+  await mongoose.connect(process.env.MONGODB_URI, { maxPoolSize: 20, serverSelectionTimeoutMS: 10000 });
+  console.log('Connected to MongoDB');
 
-// Middleware
-app.use(cors(corsOptions));
-app.use(express.json());
-app.use(morgan('dev'));
-// Explicitly handle preflight for all routes
-app.options('*', cors(corsOptions));
+  // Build indexes up front so a problem (for example duplicate data under a unique index) is visible immediately.
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 
-// Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+  const server = app.listen(PORT, '127.0.0.1', () => console.log(`Server is running on port ${PORT}`));
+  server.keepAliveTimeout = 65 * 1000;
+  server.headersTimeout = 66 * 1000;
 
-// Create uploads directory if it doesn't exist
-const fs = require('fs');
-const uploadsDir = path.join(__dirname, 'uploads');
-const productsDir = path.join(uploadsDir, 'products');
+  startReconciler();
+  reconcilePendingPayments().catch((err) => console.error('[reconcile] startup run failed:', err.message));
 
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-if (!fs.existsSync(productsDir)) {
-  fs.mkdirSync(productsDir, { recursive: true });
-}
-
-// Ensure proper permissions
-fs.chmodSync(uploadsDir, '755');
-fs.chmodSync(productsDir, '755');
-
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/admin/auth', adminAuthRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/cart', cartRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/payment', paymentRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/test', testRoutes);
-
-// Health check route
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
-
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
-
-module.exports = app;
-
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('Connected to MongoDB');
-    // Start server
-    const PORT = process.env.PORT || 5012;
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
+  const shutdown = (signal) => {
+    console.log(`${signal} received, shutting down`);
+    server.close(async () => {
+      await mongoose.connection.close().catch(() => {});
+      process.exit(0);
     });
-  })
-  .catch((error) => {
-    console.error('MongoDB connection error:', error);
-  }); 
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
+
+main().catch((err) => {
+  console.error('Fatal startup error:', err.message);
+  process.exit(1);
+});
