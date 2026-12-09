@@ -77,7 +77,7 @@ const Home = () => {
     {
       id: 2,
       name: 'Ginger pickle',
-      description: 'Handmade fresh paneer with high protein content.',
+      description: 'Tangy and zesty ginger pickle that adds a warm, spicy punch to your meals.',
       price: 220,
       image: 'https://www.indianhealthyrecipes.com/wp-content/uploads/2022/01/ginger-chutney-allam-chutney.jpg',
       category: 'Ginger pickle',
@@ -87,7 +87,7 @@ const Home = () => {
     {
       id: 3,
       name: 'Chana Methi Pickle',
-      description: 'Traditional curd made with pure milk and natural cultures.',
+      description: 'A traditional pickle of chana and methi with a perfect balance of tang and spice.',
       price: 150,
       image: 'https://cdn.dotpe.in/longtail/store-items/8107508/c43vz1Dn.jpeg',
       category: 'Chana Methi Pickle',
@@ -97,7 +97,7 @@ const Home = () => {
     {
       id: 4,
       name: 'Brinjal Pickle',
-      description: '100% pure cow ghee made using traditional methods.',
+      description: 'Rich and flavourful brinjal pickle made the traditional way.',
       price: 250,
       image: 'https://dwarakapickles.com/wp-content/uploads/2022/05/BrinjalPickle-1.png',
       category: 'Brinjal Pickle',
@@ -107,7 +107,7 @@ const Home = () => {
     {
       id: 5,
       name: 'Garlic Pickle',
-      description: 'Creamy and rich butter made from fresh cream.',
+      description: 'Bold and aromatic garlic pickle with a spicy, tangy kick.',
       price: 180,
       image: 'https://saffronandherbs.com/wp-content/uploads/2024/02/torshi-seer.jpg',
       category: 'Garlic Pickle',

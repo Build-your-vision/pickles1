@@ -234,7 +234,7 @@ const Subscriptions = () => {
 
   const handleSubscribe = (plan) => {
     if (!milkProductId) {
-      alert('Milk product not found. Please contact support.');
+      alert('Product not found. Please contact support.');
       return;
     }
     const subscriptionData = {
