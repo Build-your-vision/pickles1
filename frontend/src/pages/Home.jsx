@@ -285,7 +285,7 @@ const Home = () => {
     },
   ];
 
-  const whyAkshiPoints = [
+  const whyAmanPoints = [
     {
       id: 1,
       title: 'Premium Quality',
@@ -476,7 +476,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Why Maa Amma Ruchulu */}
+      {/* Why Aman Spices and Pickles */}
       <section className="py-8 px-4 sm:px-6 lg:px-8 mt-16" style={{backgroundColor: '#a78bfa'}}>
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-8">
@@ -484,7 +484,7 @@ const Home = () => {
             <p className="text-base text-gray-600">Experience the difference with our premium pickle products</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {whyAkshiPoints.map((point) => (
+            {whyAmanPoints.map((point) => (
               <motion.div
                 key={point.id}
                 initial={{ opacity: 0, y: 20 }}

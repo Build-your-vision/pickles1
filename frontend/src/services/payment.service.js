@@ -23,8 +23,8 @@ const initializeRazorpayPayment = (orderData, onSuccess) => {
     key: orderData.keyId,
     amount: orderData.amount,
     currency: orderData.currency,
-    name: 'RUCHULU',
-    description: 'Payment for RUCHULU products',
+    name: 'Aman Spices and Pickles',
+    description: 'Payment for Aman Spices and Pickles products',
     order_id: orderData.orderId,
     handler: async (response) => {
       try {
