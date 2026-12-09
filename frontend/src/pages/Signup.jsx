@@ -127,7 +127,7 @@ const Signup = () => {
             <img
               className="mx-auto h-16 w-auto"
               // src="/images/logo.png"
-              // alt="Akshi Dairy"
+              // alt="Aman Spices and Pickles"
             />
           </motion.div>
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Create your account</h2>

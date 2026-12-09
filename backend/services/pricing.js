@@ -75,7 +75,7 @@ async function priceOrder(items, state) {
 
   const subtotalPaise = priced.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0);
   const subtotal = subtotalPaise / 100;
-  const shippingFee = calculateShippingFee(subtotal, state);
+  const shippingFee = calculateShippingFee(priced);
   const totalPaise = subtotalPaise + shippingFee * 100;
   if (totalPaise / 100 > MAX_ORDER_RUPEES) {
     throw new ApiError(400, 'Order value is too high. Please contact us to place a bulk order.');
@@ -85,10 +85,10 @@ async function priceOrder(items, state) {
 
 // Units a customer may have tied up in orders that are not yet confirmed or fulfilled.
 const MAX_OPEN_UNITS = 150;
-async function assertOpenUnitsAllowed(userId, newUnits) {
+async function assertOpenUnitsAllowed(owner, newUnits) {
   const Order = require('../models/Order');
   const open = await Order.aggregate([
-    { $match: { user: userId, status: 'pending', stockReserved: true } },
+    { $match: { ...owner, status: 'pending', stockReserved: true } },
     { $unwind: '$items' },
     { $group: { _id: null, units: { $sum: '$items.quantity' } } },
   ]);

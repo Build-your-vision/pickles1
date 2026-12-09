@@ -59,7 +59,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(429, 'You have several unfinished payments. Please complete them or wait a few minutes.');
   }
 
-  await assertOpenUnitsAllowed(req.user._id, priced.lines.reduce((n, l) => n + l.quantity, 0));
+  await assertOpenUnitsAllowed({ user: req.user._id }, priced.lines.reduce((n, l) => n + l.quantity, 0));
   await reserveStock(priced.lines);
 
   const order = new Order({

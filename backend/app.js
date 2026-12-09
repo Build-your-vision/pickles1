@@ -59,6 +59,7 @@ function createApp() {
   app.use('/api/cart', require('./routes/cart'));
   app.use('/api/orders', require('./routes/orders'));
   app.use('/api/payment', require('./routes/payment'));
+  app.use('/api/guest', require('./routes/guest'));
   app.use('/api/dashboard', require('./routes/dashboard'));
 
   app.use((req, res) => res.status(404).json({ error: 'Route not found' }));

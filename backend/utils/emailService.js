@@ -158,8 +158,7 @@ const orderConfirmationTemplate = (orderDetails) => `
             <h2>Order Details:</h2>
             <p><strong>Order ID:</strong> ${esc(orderDetails.orderId)}</p>
             <p><strong>Order Date:</strong> ${fmtDate(orderDetails.orderDate)}</p>
-            <p><strong>Delivery Date:</strong> ${fmtDate(orderDetails.deliveryDate)}</p>
-            <p><strong>Delivery Time:</strong> ${esc(orderDetails.deliveryTime || 'To be confirmed')}</p>
+            <p><strong>Expected Delivery:</strong> 4-5 days from order confirmation</p>
             
             <h3>Payment Information:</h3>
             <p><strong>Payment Status:</strong> 
@@ -218,8 +217,7 @@ const adminNotificationTemplate = (orderDetails) => `
             <p><strong>Order ID:</strong> ${esc(orderDetails.orderId)}</p>
             <p><strong>Customer Email:</strong> ${esc(orderDetails.userEmail)}</p>
             <p><strong>Order Date:</strong> ${fmtDate(orderDetails.orderDate)}</p>
-            <p><strong>Delivery Date:</strong> ${fmtDate(orderDetails.deliveryDate)}</p>
-            <p><strong>Delivery Time:</strong> ${esc(orderDetails.deliveryTime || 'To be confirmed')}</p>
+            <p><strong>Expected Delivery:</strong> 4-5 days from order confirmation</p>
             
             <h3>Payment Information:</h3>
             <p><strong>Payment Status:</strong> 

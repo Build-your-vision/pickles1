@@ -49,6 +49,7 @@ module.exports = {
   otpLimiter: limiter(15 * MIN, 15, 'Too many attempts. Please try again later.'),
   // Creating orders / payments.
   orderLimiter: limiter(60 * MIN, 40, 'Too many order attempts. Please try again later.'),
+  guestOrderLimiter: limiter(60 * MIN, 20, 'Too many orders from this address. Please try again later.'),
   paymentVerifyLimiter: limiter(15 * MIN, 60, 'Too many requests. Please try again later.'),
   sanitizeInputs,
   stripOperators,

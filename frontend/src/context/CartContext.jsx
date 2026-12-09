@@ -134,6 +134,15 @@ export const CartProvider = ({ children }) => {
 
       const addQuantity = quantity || product.quantity || 1;
 
+      // Already in the cart (same product + weight)? Tell the customer instead of adding again.
+      const alreadyInCart = cart.some(
+        (item) => item?.product?._id === product._id && item.unit === unit
+      );
+      if (alreadyInCart) {
+        toast('Already added to cart. You can change the quantity in your cart.', { icon: '🛒' });
+        return;
+      }
+
       if (!user) {
         const guestItems = readGuestCart();
         const existing = guestItems.find(
@@ -149,6 +158,7 @@ export const CartProvider = ({ children }) => {
         }
         writeGuestCart(updated);
         setCart(updated);
+        toast.success('Added to cart successfully!');
         return;
       }
 
@@ -163,7 +173,7 @@ export const CartProvider = ({ children }) => {
 
       if (response.data?.items) {
         setCart(response.data.items);
-        // toast.success('Added to cart successfully!');
+        toast.success('Added to cart successfully!');
       } else {
         throw new Error('Invalid response from server');
       }

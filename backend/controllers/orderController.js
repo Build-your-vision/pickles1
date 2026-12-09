@@ -24,6 +24,7 @@ const clientOrder = (o) => ({
 
 // Cash-on-delivery order. Prices, shipping and payment status are all decided here, never by the browser.
 exports.createOrder = asyncHandler(async (req, res) => {
+  if (process.env.ALLOW_COD !== 'true') throw new ApiError(403, 'Cash on delivery is not available. Please pay online.');
   const data = parse(orderRequestSchema, req.body);
 
   const open = await Order.countDocuments({ user: req.user._id, paymentMethod: 'COD', status: 'pending' });
@@ -32,7 +33,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
   }
 
   const priced = await priceOrder(data.items, data.address.state);
-  await assertOpenUnitsAllowed(req.user._id, priced.lines.reduce((n, l) => n + l.quantity, 0));
+  await assertOpenUnitsAllowed({ user: req.user._id }, priced.lines.reduce((n, l) => n + l.quantity, 0));
   await reserveStock(priced.lines);
 
   let order;

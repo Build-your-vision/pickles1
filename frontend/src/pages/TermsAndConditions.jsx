@@ -36,7 +36,7 @@ const TermsAndConditions = () => {
                   <h2 className="text-2xl font-semibold text-gray-900">Acceptance of Terms</h2>
                 </div>
                 <div className="ml-14">
-                  <p className="mb-4">By accessing and using Akshi Dairy's services, you agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our services.</p>
+                  <p className="mb-4">By accessing and using Aman Spices and Pickles' services, you agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our services.</p>
                 </div>
               </section>
 
@@ -51,9 +51,9 @@ const TermsAndConditions = () => {
                   <h2 className="text-2xl font-semibold text-gray-900">Service Description</h2>
                 </div>
                 <div className="ml-14">
-                  <p className="mb-4">Akshi Dairy provides:</p>
+                  <p className="mb-4">Aman Spices and Pickles provides:</p>
                   <ul className="list-disc space-y-2 pl-5 text-gray-600">
-                    <li>Daily delivery of fresh dairy products</li>
+                    <li>Delivery of quality spices and pickles</li>
                     <li>Flexible subscription-based delivery services</li>
                     <li>User-friendly online ordering system</li>
                     <li>24/7 customer support services</li>
@@ -73,8 +73,7 @@ const TermsAndConditions = () => {
                 </div>
                 <div className="ml-14">
                   <ul className="list-disc space-y-2 pl-5 text-gray-600">
-                    <li>Orders must be placed before 9 PM for next-day delivery</li>
-                    <li>Delivery times: 6 AM - 9 AM (may vary based on location)</li>
+                    <li>Expected delivery: 4-5 days based on your order (may vary based on location)</li>
                     <li>Customers must ensure accurate delivery information</li>
                     <li>Service availability subject to delivery zone restrictions</li>
                   </ul>
@@ -112,10 +111,10 @@ const TermsAndConditions = () => {
                   <h2 className="text-2xl font-semibold text-gray-900">Quality Commitment</h2>
                 </div>
                 <div className="ml-14">
-                  <p className="mb-4">We are committed to delivering the highest quality dairy products to your doorstep. Our quality assurance includes:</p>
+                  <p className="mb-4">We are committed to delivering the highest quality spices and pickles to your doorstep. Our quality assurance includes:</p>
                   <ul className="list-disc space-y-2 pl-5 text-gray-600">
                     <li>Stringent quality control measures</li>
-                    <li>Temperature-controlled delivery</li>
+                    <li>Hygienic packaging and handling</li>
                     <li>Fresh product guarantee</li>
                   </ul>
                 </div>
@@ -136,19 +135,19 @@ const TermsAndConditions = () => {
                   <div className="space-y-2 text-gray-600">
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Email:</span>
-                      <a href="mailto:support@akshidairy.com" className="text-primary-600 hover:text-primary-700 transition-colors">
-                        support@akshidairy.com
+                      <a href="mailto:amanspicesandpickles@gmail.com" className="text-primary-600 hover:text-primary-700 transition-colors">
+                        amanspicesandpickles@gmail.com
                       </a>
                     </p>
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Phone:</span>
-                      <a href="tel:+1-123-456-7890" className="text-primary-600 hover:text-primary-700 transition-colors">
-                        +1 (123) 456-7890
+                      <a href="tel:+919502012861" className="text-primary-600 hover:text-primary-700 transition-colors">
+                        +91 9502012861
                       </a>
                     </p>
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Address:</span>
-                      123 Dairy Street, City, State 12345
+                      Flat No: 505, Sai Heights Apartments, APHB Colony, Nandyal.
                     </p>
                   </div>
                 </div>

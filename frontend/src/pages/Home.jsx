@@ -77,7 +77,7 @@ const Home = () => {
     {
       id: 2,
       name: 'Ginger pickle',
-      description: 'Handmade fresh paneer with high protein content.',
+      description: 'Tangy and zesty ginger pickle that adds a warm, spicy punch to your meals.',
       price: 220,
       image: 'https://www.indianhealthyrecipes.com/wp-content/uploads/2022/01/ginger-chutney-allam-chutney.jpg',
       category: 'Ginger pickle',
@@ -87,7 +87,7 @@ const Home = () => {
     {
       id: 3,
       name: 'Chana Methi Pickle',
-      description: 'Traditional curd made with pure milk and natural cultures.',
+      description: 'A traditional pickle of chana and methi with a perfect balance of tang and spice.',
       price: 150,
       image: 'https://cdn.dotpe.in/longtail/store-items/8107508/c43vz1Dn.jpeg',
       category: 'Chana Methi Pickle',
@@ -97,7 +97,7 @@ const Home = () => {
     {
       id: 4,
       name: 'Brinjal Pickle',
-      description: '100% pure cow ghee made using traditional methods.',
+      description: 'Rich and flavourful brinjal pickle made the traditional way.',
       price: 250,
       image: 'https://dwarakapickles.com/wp-content/uploads/2022/05/BrinjalPickle-1.png',
       category: 'Brinjal Pickle',
@@ -107,7 +107,7 @@ const Home = () => {
     {
       id: 5,
       name: 'Garlic Pickle',
-      description: 'Creamy and rich butter made from fresh cream.',
+      description: 'Bold and aromatic garlic pickle with a spicy, tangy kick.',
       price: 180,
       image: 'https://saffronandherbs.com/wp-content/uploads/2024/02/torshi-seer.jpg',
       category: 'Garlic Pickle',
@@ -285,17 +285,17 @@ const Home = () => {
     },
   ];
 
-  const whyAkshiPoints = [
+  const whyAmanPoints = [
     {
       id: 1,
       title: 'Premium Quality',
-      description: 'We source our dairy products from the finest farms, ensuring the highest quality standards.',
+      description: 'We source our spices and pickle ingredients carefully, ensuring the highest quality standards.',
       icon: 'https://cdn-icons-png.freepik.com/256/16146/16146186.png?ga=GA1.1.1693911840.1744959436&semt=ais_hybrid'
     },
     {
       id: 2,
       title: 'Fresh Delivery',
-      description: 'Get your dairy products delivered fresh to your doorstep every morning.',
+      description: 'Get your spices and pickles delivered fresh to your doorstep.',
       icon: 'https://cdn-icons-png.freepik.com/256/14090/14090766.png?ga=GA1.1.1693911840.1744959436&semt=ais_hybrid'
     },
     {
@@ -476,7 +476,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Why Maa Amma Ruchulu */}
+      {/* Why Aman Spices and Pickles */}
       <section className="py-8 px-4 sm:px-6 lg:px-8 mt-16" style={{backgroundColor: '#a78bfa'}}>
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-8">
@@ -484,7 +484,7 @@ const Home = () => {
             <p className="text-base text-gray-600">Experience the difference with our premium pickle products</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {whyAkshiPoints.map((point) => (
+            {whyAmanPoints.map((point) => (
               <motion.div
                 key={point.id}
                 initial={{ opacity: 0, y: 20 }}

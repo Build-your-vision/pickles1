@@ -12,7 +12,13 @@ const addressSchema = new mongoose.Schema(
 
 const orderSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    // Orders placed without an account carry the contact details typed at checkout instead.
+    guest: {
+      name: { type: String, maxlength: 100 },
+      email: { type: String, maxlength: 150, lowercase: true },
+      phone: { type: String, maxlength: 20 },
+    },
     items: [
       {
         product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
@@ -55,7 +61,13 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+orderSchema.pre('validate', function (next) {
+  if (!this.user && !(this.guest && this.guest.email)) return next(new Error('An order needs an account or guest contact details'));
+  next();
+});
+
 orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ 'guest.email': 1, createdAt: -1 }, { sparse: true });
 orderSchema.index({ createdAt: -1 });
 // One payment can only ever belong to one order (stops payment replay).
 orderSchema.index({ paymentId: 1 }, { unique: true, partialFilterExpression: { paymentId: { $type: 'string' } } });

@@ -8,7 +8,7 @@ import { FaTrash, FaPlus, FaMinus, FaMapMarkerAlt, FaShoppingBag, FaTimes } from
 import { toast } from 'react-hot-toast';
 import { Loader } from '../components/Loader';
 import { BACKEND_URL } from '../config';
-import { calculateShippingFee, FREE_SHIPPING_THRESHOLD } from '../utils/shipping';
+import { calculateShippingFee, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE_PER_KG, EXPECTED_DELIVERY_TEXT } from '../utils/shipping';
 
 const getImageUrl = (img) => {
   if (!img) return '/placeholder.png';
@@ -21,8 +21,8 @@ const Cart = () => {
   const { addresses, selectedAddress, loading: addressLoading, selectAddress } = useAddress();
   const { isAuthenticated } = useAuth();
   const [showAddressForm, setShowAddressForm] = useState(false);
-  const [selectedDeliveryDate, setSelectedDeliveryDate] = useState('');
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState('');
+  // Contact + address details for customers ordering without an account.
+  const [guestForm, setGuestForm] = useState({ name: '', phone: '', email: '', street: '', city: '', state: '', pincode: '' });
   const [isLoading, setIsLoading] = useState(false);
 
   // Reset loading state when cart changes
@@ -38,37 +38,13 @@ const Cart = () => {
     return total + (getVariantPrice(item.product, item.unit) * item.quantity);
   }, 0) || 0;
 
-  const shippingFee = isAuthenticated ? calculateShippingFee(subtotal, selectedAddress?.state) : 0;
+  const shippingFee = calculateShippingFee(subtotal, cart);
   const total = subtotal + shippingFee;
 
-  // Get available delivery dates (next 7 days)
-  const getDeliveryDates = () => {
-    const dates = [];
-    const today = new Date();
-    
-    for (let i = 0; i < 7; i++) { // Start from 0 to include today
-      const date = new Date(today);
-      date.setDate(today.getDate() + i);
-      dates.push({
-        value: date.toISOString().split('T')[0],
-        label: date.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
-          day: 'numeric' 
-        })
-      });
-    }
-    
-    return dates;
+  const handleGuestChange = (e) => {
+    const { name, value } = e.target;
+    setGuestForm((prev) => ({ ...prev, [name]: value }));
   };
-
-  // Available delivery time slots
-  const timeSlots = [
-    { value: '06:00-08:00', label: '6 AM - 8 AM' },
-    { value: '08:00-10:00', label: '8 AM - 10 AM' },
-    { value: '16:00-18:00', label: '4 PM - 6 PM' },
-    { value: '18:00-20:00', label: '6 PM - 8 PM' }
-  ];
 
   const handleQuantityChange = async (itemId, newQuantity) => {
     try {
@@ -134,8 +110,41 @@ const Cart = () => {
   };
 
   const handleCheckout = () => {
+    const hasInvalidItem = (cart || []).some((item) => !getVariant(item.product, item.unit));
+    if (hasInvalidItem) {
+      toast.error('Please remove the unavailable item(s) from your cart before checking out');
+      return;
+    }
+
+    // Guest checkout: validate the details they typed in, no login needed.
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: { pathname: '/cart' } } });
+      const name = guestForm.name.trim();
+      const email = guestForm.email.trim();
+      const phone = guestForm.phone.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, '');
+      const street = guestForm.street.trim();
+      const city = guestForm.city.trim();
+      const state = guestForm.state.trim();
+      const pincode = guestForm.pincode.trim();
+
+      if (name.length < 2) return toast.error('Please enter your name');
+      if (!/^[6-9]\d{9}$/.test(phone)) return toast.error('Please enter a valid 10-digit mobile number');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast.error('Please enter a valid email address');
+      if (street.length < 3) return toast.error('Please enter your street address');
+      if (city.length < 2) return toast.error('Please enter your city');
+      if (state.length < 2) return toast.error('Please enter your state');
+      if (!/^\d{6}$/.test(pincode)) return toast.error('Please enter a valid 6-digit pincode');
+
+      navigate('/payment', {
+        state: {
+          orderData: {
+            items: cart || [],
+            subtotal,
+            total,
+            address: { street, city, state, pincode },
+            guest: { name, email, phone }
+          }
+        }
+      });
       return;
     }
 
@@ -144,26 +153,12 @@ const Cart = () => {
       return;
     }
 
-    if (!selectedDeliveryDate || !selectedTimeSlot) {
-      toast.error('Please select delivery date and time');
-      return;
-    }
-
-    const hasInvalidItem = (cart || []).some((item) => !getVariant(item.product, item.unit));
-    if (hasInvalidItem) {
-      toast.error('Please remove the unavailable item(s) from your cart before checking out');
-      return;
-    }
-
     const orderData = {
       items: cart || [],
       subtotal,
       total,
-      address: selectedAddress,
-      deliveryDate: selectedDeliveryDate,
-      deliveryTime: selectedTimeSlot
+      address: selectedAddress
     };
-    console.log("the data that fronetend sending", orderData)
 
     navigate('/payment', { state: { orderData } });
   };
@@ -356,45 +351,35 @@ const Cart = () => {
                         </div>
                       )}
                     </div>
-                    {/* Delivery Date & Time */}
-                    <div className="space-y-4 mb-6">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Date</label>
-                        <select
-                          value={selectedDeliveryDate}
-                          onChange={(e) => setSelectedDeliveryDate(e.target.value)}
-                          className="w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500"
-                        >
-                          <option value="">Select a date</option>
-                          {getDeliveryDates().map((date) => (
-                            <option key={date.value} value={date.value}>{date.label}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Time</label>
-                        <select
-                          value={selectedTimeSlot}
-                          onChange={(e) => setSelectedTimeSlot(e.target.value)}
-                          className="w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500"
-                        >
-                          <option value="">Select a time slot</option>
-                          {timeSlots.map((slot) => (
-                            <option key={slot.value} value={slot.value}>{slot.label}</option>
-                          ))}
-                        </select>
-                      </div>
+                    <div className="mb-6 p-3 bg-green-50 border border-green-100 rounded-md text-sm text-green-800">
+                      {EXPECTED_DELIVERY_TEXT}
                     </div>
                   </>
                 ) : (
-                  <div className="mb-6 p-4 bg-primary-50 border border-primary-100 rounded-md text-center">
-                    <p className="text-sm text-gray-700 mb-3">Log in to choose a delivery address and complete your order.</p>
-                    <button
-                      onClick={() => navigate('/login', { state: { from: { pathname: '/cart' } } })}
-                      className="text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 px-4 py-2 rounded-md transition-colors duration-200"
-                    >
-                      Log in to Checkout
-                    </button>
+                  <div className="mb-6 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-medium text-gray-900">Your Details</h3>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/login', { state: { from: { pathname: '/cart' } } })}
+                        className="text-xs text-primary-600 hover:text-primary-700"
+                      >
+                        Have an account? Log in
+                      </button>
+                    </div>
+                    <input name="name" value={guestForm.name} onChange={handleGuestChange} placeholder="Full name" autoComplete="name" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    <input name="phone" value={guestForm.phone} onChange={handleGuestChange} placeholder="Mobile number" inputMode="numeric" autoComplete="tel" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    <input name="email" type="email" value={guestForm.email} onChange={handleGuestChange} placeholder="Email" autoComplete="email" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    <h3 className="text-sm font-medium text-gray-900 pt-1">Delivery Address</h3>
+                    <textarea name="street" value={guestForm.street} onChange={handleGuestChange} placeholder="Flat / house no, street, area" rows="2" autoComplete="street-address" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <input name="city" value={guestForm.city} onChange={handleGuestChange} placeholder="City" autoComplete="address-level2" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                      <input name="state" value={guestForm.state} onChange={handleGuestChange} placeholder="State" autoComplete="address-level1" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    </div>
+                    <input name="pincode" value={guestForm.pincode} onChange={handleGuestChange} placeholder="6-digit pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-500 focus:border-primary-500" />
+                    <div className="p-3 bg-green-50 border border-green-100 rounded-md text-sm text-green-800">
+                      {EXPECTED_DELIVERY_TEXT}
+                    </div>
                   </div>
                 )}
                 {/* Order Total */}
@@ -403,21 +388,19 @@ const Cart = () => {
                     <span className="text-gray-600">Subtotal</span>
                     <span className="font-medium">₹{subtotal}</span>
                   </div>
-                  {isAuthenticated && (
-                    <div className="flex justify-between mb-2">
-                      <span className="text-gray-600">Shipping</span>
-                      {shippingFee === 0 ? (
-                        <span className="font-medium text-green-600">FREE</span>
-                      ) : (
-                        <span className="font-medium">₹{shippingFee}</span>
-                      )}
-                    </div>
-                  )}
-                  {isAuthenticated && shippingFee > 0 && subtotal < FREE_SHIPPING_THRESHOLD && (
-                    <p className="text-xs text-gray-500 mb-2">
-                      Add ₹{FREE_SHIPPING_THRESHOLD - subtotal} more to get free shipping (Andhra Pradesh & Telangana only)
-                    </p>
-                  )}
+                  <div className="flex justify-between mb-2">
+                    <span className="text-gray-600">Shipping</span>
+                    {shippingFee === 0 ? (
+                      <span className="font-medium text-green-600">FREE</span>
+                    ) : (
+                      <span className="font-medium">₹{shippingFee}</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 mb-2">
+                    {subtotal > FREE_SHIPPING_THRESHOLD
+                      ? 'You get free shipping on this order.'
+                      : `Courier charges ₹${SHIPPING_FEE_PER_KG} per kg. Free shipping on orders above ₹${FREE_SHIPPING_THRESHOLD} (add ₹${FREE_SHIPPING_THRESHOLD - subtotal + 1} more).`}
+                  </p>
                   <div className="flex justify-between text-lg font-medium">
                     <span>Total</span>
                     <span className="text-primary-600">₹{total}</span>
@@ -425,10 +408,10 @@ const Cart = () => {
                 </div>
                 <button
                   onClick={handleCheckout}
-                  disabled={isLoading || (isAuthenticated && (!selectedAddress || !selectedDeliveryDate || !selectedTimeSlot))}
+                  disabled={isLoading || (isAuthenticated && !selectedAddress)}
                   className="mt-6 w-full bg-primary-600 text-white py-3 px-4 rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                 >
-                  {isLoading ? 'Processing...' : isAuthenticated ? 'Proceed to Checkout' : 'Log in to Checkout'}
+                  {isLoading ? 'Processing...' : 'Proceed to Payment'}
                 </button>
               </div>
             </div>

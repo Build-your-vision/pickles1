@@ -96,7 +96,7 @@ const AppContent = memo(() => {
           <Route path="/address" element={<PrivateRoute><Address /></PrivateRoute>} />
           <Route path="/reviews" element={<PrivateRoute><Reviews /></PrivateRoute>} />
           <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-          <Route path="/payment" element={<PrivateRoute><Payment /></PrivateRoute>} />
+          <Route path="/payment" element={<Payment />} />
         </Routes>
       </main>
       <BottomNavbar />

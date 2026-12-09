@@ -203,7 +203,7 @@ const Orders = () => {
                       #{order._id.slice(-6)}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap text-xs text-gray-900">
-                      {order.user?.name || "N/A"}
+                      {order.user?.name || order.guest?.name || "N/A"}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap text-xs text-gray-900">
                       ₹{order.totalAmount}
@@ -270,9 +270,9 @@ const Orders = () => {
               <div>
                 <h3 className="font-semibold text-sm">Order Information</h3>
                 <p className="text-xs">Order ID: #{selectedOrder._id.slice(-6)}</p>
-                <p className="text-xs">Customer: {selectedOrder.user?.name || "N/A"}</p>
-                <p className="text-xs">Email: {selectedOrder.user?.email || "N/A"}</p>
-                <p className="text-xs">Phone: {selectedOrder.user?.phone || "N/A"}</p>
+                <p className="text-xs">Customer: {selectedOrder.user?.name || selectedOrder.guest?.name || "N/A"}</p>
+                <p className="text-xs">Email: {selectedOrder.user?.email || selectedOrder.guest?.email || "N/A"}</p>
+                <p className="text-xs">Phone: {selectedOrder.user?.phone || selectedOrder.guest?.phone || "N/A"}</p>
                 <p className="text-xs">Order Date: {formatDate(selectedOrder.createdAt)}</p>
                 <p className="text-xs">Delivery Date: {formatDate(selectedOrder.deliveryDate)}</p>
                 <p className="text-xs">Delivery Time: {formatTime(selectedOrder.deliveryTime)}</p>

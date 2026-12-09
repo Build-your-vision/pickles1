@@ -1,7 +1,7 @@
 import React from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 
-const WHATSAPP_NUMBER = '919702012861'; // +91 97020 12861
+const WHATSAPP_NUMBER = '919502012861'; // +91 95020 12861
 
 const WhatsAppButton = () => {
   return (
