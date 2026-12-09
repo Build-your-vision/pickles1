@@ -58,7 +58,7 @@ exports.createOrder = async (req, res) => {
         // Shipping is computed server-side from the order's own items/address —
         // never trust a client-supplied total for this.
         const itemsTotal = items?.reduce((total, item) => total + (item.price * item.quantity), 0) || 0;
-        const shippingFee = (items?.length || 0) === 0 ? 0 : calculateShippingFee(itemsTotal, address?.state);
+        const shippingFee = (items?.length || 0) === 0 ? 0 : calculateShippingFee(items);
 
         // Create the order
         const order = new Order({

@@ -178,8 +178,7 @@ const orderConfirmationTemplate = (orderDetails) => `
             <h2>Order Details:</h2>
             <p><strong>Order ID:</strong> ${orderDetails.orderId}</p>
             <p><strong>Order Date:</strong> ${new Date(orderDetails.orderDate).toLocaleDateString()}</p>
-            <p><strong>Delivery Date:</strong> ${new Date(orderDetails.deliveryDate).toLocaleDateString()}</p>
-            <p><strong>Delivery Time:</strong> ${orderDetails.deliveryTime}</p>
+            <p><strong>Expected Delivery:</strong> 4-5 days from order confirmation</p>
             
             <h3>Payment Information:</h3>
             <p><strong>Payment Status:</strong> 
@@ -238,8 +237,7 @@ const adminNotificationTemplate = (orderDetails) => `
             <p><strong>Order ID:</strong> ${orderDetails.orderId}</p>
             <p><strong>Customer Email:</strong> ${orderDetails.userEmail}</p>
             <p><strong>Order Date:</strong> ${new Date(orderDetails.orderDate).toLocaleDateString()}</p>
-            <p><strong>Delivery Date:</strong> ${new Date(orderDetails.deliveryDate).toLocaleDateString()}</p>
-            <p><strong>Delivery Time:</strong> ${orderDetails.deliveryTime}</p>
+            <p><strong>Expected Delivery:</strong> 4-5 days from order confirmation</p>
             
             <h3>Payment Information:</h3>
             <p><strong>Payment Status:</strong> 

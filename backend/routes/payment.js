@@ -75,7 +75,7 @@ router.post('/verify-payment', authenticateToken, async (req, res) => {
       // Shipping is computed server-side, same rule as the COD path — never
       // trust orderData.totalAmount, which is only what the client displayed.
       const itemsTotal = orderData.items.reduce((total, item) => total + (item.price * item.quantity), 0);
-      const shippingFee = orderData.items.length === 0 ? 0 : calculateShippingFee(itemsTotal, orderData.address?.state);
+      const shippingFee = orderData.items.length === 0 ? 0 : calculateShippingFee(orderData.items);
 
       // Create order in database
       const order = new Order({

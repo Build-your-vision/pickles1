@@ -12,8 +12,7 @@ const Checkout = () => {
   const [error, setError] = useState(null);
   const [formData, setFormData] = useState({
     address: '',
-    paymentMethod: 'cash',
-    deliveryTime: 'morning',
+    paymentMethod: 'online',
   });
 
   useEffect(() => {
@@ -125,22 +124,6 @@ const Checkout = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="deliveryTime" className="block text-sm font-medium text-gray-700 mb-1">
-                    Delivery Time
-                  </label>
-                  <select
-                    id="deliveryTime"
-                    name="deliveryTime"
-                    value={formData.deliveryTime}
-                    onChange={handleChange}
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                  >
-                    <option value="morning">Morning (6 AM - 9 AM)</option>
-                    <option value="evening">Evening (5 PM - 8 PM)</option>
-                  </select>
-                </div>
-                <div>
                   <label htmlFor="paymentMethod" className="block text-sm font-medium text-gray-700 mb-1">
                     Payment Method
                   </label>
@@ -152,7 +135,6 @@ const Checkout = () => {
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                   >
-                    <option value="cash">Cash on Delivery</option>
                     <option value="online">Online Payment</option>
                   </select>
                 </div>

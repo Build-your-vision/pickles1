@@ -25,7 +25,7 @@ const ShippingPolicy = () => {
                   <ul className="list-disc pl-6 space-y-3 text-lg">
                     <li>Major cities and surrounding areas</li>
                     <li>Select tier-2 cities</li>
-                    <li>Areas within our cold chain network</li>
+                    <li>Areas serviced by our courier partners</li>
                     <li>Check pin code availability on our website</li>
                   </ul>
                 </section>
@@ -33,13 +33,11 @@ const ShippingPolicy = () => {
                 <section>
                   <h2 className="text-2xl font-semibold text-gray-900 mb-4">2. Delivery Timings</h2>
                   <p className="mb-4 text-lg">
-                    We offer flexible delivery slots to accommodate your schedule:
+                    Your order is shipped through our courier partners:
                   </p>
                   <ul className="list-disc pl-6 space-y-3 text-lg">
-                    <li>Morning Delivery: 6:00 AM - 8:00 AM</li>
-                    <li>Evening Delivery: 4:00 PM - 6:00 PM</li>
-                    <li>Express Delivery: Within 2 hours (select areas)</li>
-                    <li>Subscription Delivery: As per chosen schedule</li>
+                    <li>Expected delivery: 4-5 days based on your order</li>
+                    <li>Delivery timelines may vary based on your location</li>
                   </ul>
                 </section>
 
@@ -49,9 +47,8 @@ const ShippingPolicy = () => {
                     Our shipping charges are structured as follows:
                   </p>
                   <ul className="list-disc pl-6 space-y-3 text-lg">
-                    <li>Free delivery on orders above ₹2,000 within Andhra Pradesh & Telangana</li>
-                    <li>Standard delivery charge: ₹40 (all other orders)</li>
-                    <li>Free delivery for subscription orders</li>
+                    <li>Courier charges: ₹40 per kg</li>
+                    <li>Free shipping on orders above ₹3,000</li>
                   </ul>
                 </section>
 

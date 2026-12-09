@@ -321,8 +321,7 @@ const Orders = () => {
                   <div className="border-t border-gray-200 pt-4 mt-4">
                     <h3 className="text-sm font-medium text-gray-900 mb-2">Delivery Details</h3>
                     <div className="text-sm text-gray-500">
-                      <p>Date: {new Date(order.deliveryDate).toLocaleDateString()}</p>
-                      <p>Time: {order.deliveryTime}</p>
+                      <p>Expected delivery: 4-5 days from order confirmation</p>
                       {order.address && (
                         <p className="mt-2">
                           {order.address.street}<br />

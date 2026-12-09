@@ -73,7 +73,7 @@ const TermsAndConditions = () => {
                 </div>
                 <div className="ml-14">
                   <ul className="list-disc space-y-2 pl-5 text-gray-600">
-                    <li>Delivery times may vary based on location</li>
+                    <li>Expected delivery: 4-5 days based on your order (may vary based on location)</li>
                     <li>Customers must ensure accurate delivery information</li>
                     <li>Service availability subject to delivery zone restrictions</li>
                   </ul>

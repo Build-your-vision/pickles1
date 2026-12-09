@@ -4,7 +4,14 @@ const orderSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    // Not required: guests can order without an account (see `guest` below).
+    required: false
+  },
+  // Contact details for orders placed without logging in.
+  guest: {
+    name: String,
+    email: String,
+    phone: String
   },
   items: [{
     product: {

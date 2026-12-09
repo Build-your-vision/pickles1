@@ -246,7 +246,7 @@ const Products = () => {
                   <div className="text-center text-gray-600">No products found in this category</div>
             ) : (
                   <div className={`grid ${viewMode === 'grid'
-                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]'
+                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
                     : 'grid-cols-1'} gap-3 md:gap-5`}>
                 {filteredProducts.map((product) => (
                   <div

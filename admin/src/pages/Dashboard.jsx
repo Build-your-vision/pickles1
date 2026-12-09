@@ -167,7 +167,7 @@ const Dashboard = () => {
         .slice(0, 5)
         .map(order => ({
           id: order._id,
-          customer: order.user?.name || 'N/A',
+          customer: order.user?.name || order.guest?.name || 'N/A',
           amount: order.totalAmount,
           status: order.status,
           date: new Date(order.createdAt).toLocaleDateString(),

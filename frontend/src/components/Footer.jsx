@@ -13,7 +13,7 @@ const Footer = () => {
               </Link>
              <h3 className="text-4xl font-bold text-black">Amanspices</h3>
             <p className="text-black text-center max-w-xs">
-              Fresh pickle products delivered to your doorstep. Quality and convenience guaranteed.
+              Fresh pickles, snacks, sweets and food products.
             </p>
           </div>
           {/* Quick Links */}

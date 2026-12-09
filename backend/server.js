@@ -13,6 +13,7 @@ const productRoutes = require('./routes/products');
 const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/orders');
 const paymentRoutes = require('./routes/payment');
+const guestRoutes = require('./routes/guest');
 const dashboardRoutes = require('./routes/dashboard');
 const testRoutes = require('./routes/test');
 
@@ -80,6 +81,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payment', paymentRoutes);
+app.use('/api/guest', guestRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/test', testRoutes);
 
