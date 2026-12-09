@@ -75,9 +75,9 @@ const RefundPolicy = () => {
                     If you have any questions about our refund policy, please contact our customer service team:
                   </p>
                   <ul className="list-disc pl-6 space-y-3 mt-4 text-lg">
-                    <li>Email: support@akshidairy.com</li>
-                    <li>Phone: 1800-123-4567</li>
-                    <li>WhatsApp: +91 98765 43210</li>
+                    <li>Email: amanspicesandpickles@gmail.com</li>
+                    <li>Phone: +91 9502012861</li>
+                    <li>WhatsApp: +91 9502012861</li>
                   </ul>
                 </section>
               </div>

@@ -124,19 +124,19 @@ const PrivacyPolicy = () => {
                   <div className="space-y-2 text-gray-600">
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Email:</span>
-                      <a href="mailto:privacy@akshidairy.com" className="text-primary-600 hover:text-primary-700 transition-colors">
-                        privacy@akshidairy.com
+                      <a href="mailto:amanspicesandpickles@gmail.com" className="text-primary-600 hover:text-primary-700 transition-colors">
+                        amanspicesandpickles@gmail.com
                       </a>
                     </p>
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Phone:</span>
-                      <a href="tel:+1-123-456-7890" className="text-primary-600 hover:text-primary-700 transition-colors">
-                        +1 (123) 456-7890
+                      <a href="tel:+919502012861" className="text-primary-600 hover:text-primary-700 transition-colors">
+                        +91 9502012861
                       </a>
                     </p>
                     <p className="flex items-center">
                       <span className="font-semibold mr-2">Address:</span>
-                      4-7-62/2, Shivaji nagar, Attapur, Hyderabad, 500048.
+                      Flat No: 505, Sai Heights Apartments, APHB Colony, Nandyal.
                     </p>
                   </div>
                 </div>
