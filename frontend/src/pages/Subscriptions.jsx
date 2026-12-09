@@ -266,7 +266,7 @@ const Subscriptions = () => {
             <h1 className="text-4xl font-bold text-gray-900 mb-4">Subscribe & Save</h1>
             <div className="w-20 h-1 bg-primary-600 mx-auto rounded-full mb-4"></div>
             <p className="text-gray-600 max-w-2xl mx-auto">
-              Choose the perfect subscription plan for your daily dairy needs
+              Choose the perfect subscription plan for your spices and pickles needs
             </p>
           </div>
 
@@ -388,7 +388,7 @@ const Subscriptions = () => {
                     How does the delivery work?
                   </h3>
                   <p className="text-gray-600">
-                    We deliver fresh dairy products to your doorstep early morning between 5 AM to 7 AM. You can also choose a different time slot as per your convenience.
+                    We deliver fresh spices and pickles to your doorstep. Delivery times may vary based on your location.
                   </p>
                 </div>
                 <div>

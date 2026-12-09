@@ -23,7 +23,7 @@ const Reviews = () => {
       name: "Priya Sharma",
       role: "Regular Customer",
       image: "https://randomuser.me/api/portraits/women/1.jpg",
-      content: "The quality of dairy products is exceptional. Fresh milk delivery every morning has made my life so much easier!",
+      content: "The quality of the pickles is exceptional. The taste is authentic and the delivery was quick!",
       rating: 5
     },
     {
@@ -37,7 +37,7 @@ const Reviews = () => {
       name: "Anita Patel",
       role: "Monthly Subscriber",
       image: "https://randomuser.me/api/portraits/women/3.jpg",
-      content: "Love the variety of products available. The paneer is absolutely fresh and delicious!",
+      content: "Love the variety of products available. The spices are absolutely fresh and flavourful!",
       rating: 5
     }
   ];

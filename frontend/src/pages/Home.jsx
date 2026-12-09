@@ -289,13 +289,13 @@ const Home = () => {
     {
       id: 1,
       title: 'Premium Quality',
-      description: 'We source our dairy products from the finest farms, ensuring the highest quality standards.',
+      description: 'We source our spices and pickle ingredients carefully, ensuring the highest quality standards.',
       icon: 'https://cdn-icons-png.freepik.com/256/16146/16146186.png?ga=GA1.1.1693911840.1744959436&semt=ais_hybrid'
     },
     {
       id: 2,
       title: 'Fresh Delivery',
-      description: 'Get your dairy products delivered fresh to your doorstep every morning.',
+      description: 'Get your spices and pickles delivered fresh to your doorstep.',
       icon: 'https://cdn-icons-png.freepik.com/256/14090/14090766.png?ga=GA1.1.1693911840.1744959436&semt=ais_hybrid'
     },
     {
